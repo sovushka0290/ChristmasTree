@@ -127,7 +127,7 @@
       return;
     }
     var back = location.origin + location.pathname + location.hash;
-    var u = (await sb.auth.getUser()).data.user;
+    var u = null; try { u = (await sb.auth.getUser()).data.user; } catch (_) {}
     var r = u && u.is_anonymous ? await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: back } }) : { error: true };
     if (r.error) await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
   }
@@ -162,5 +162,6 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
-  readyP.then(function (u) { if (u) renderAcc(u); });
+  window.elkaLogin = login;
+  readyP.then(function (u) { renderAcc(u); });
 })();
