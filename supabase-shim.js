@@ -27,7 +27,7 @@
       return s ? s.user : null;
     } catch (_) { return null; }
   })();
-  sb.auth.onAuthStateChange(function (ev, s) { if (s) renderAcc(s.user); });
+  sb.auth.onAuthStateChange(function (ev, s) { if (s && !isAnon(s.user)) renderAcc(s.user); });
   var isAnon = function (u) { return !u || u.is_anonymous || !(u.identities || []).some(function (i) { return i.provider === 'google'; }); };
 
   /* ---------- база: документы как в Firestore ---------- */
@@ -121,6 +121,7 @@
     else window.alert(msg);
   }
   async function login() {
+    if (googleOff) { alertBox(T('Вход через Google скоро заработает. Пока можно пользоваться сайтом без него.', 'Google арқылы кіру жақында іске қосылады. Әзірге сайтты онсыз пайдалана беріңіз.')); return; }
     if (inApp) {
       alertBox(T('Вход через Google не работает внутри Instagram, WhatsApp и Telegram. Нажмите «⋯» вверху и выберите «Открыть в браузере» (Chrome или Safari).',
                  'Google арқылы кіру Instagram, WhatsApp және Telegram ішінде жұмыс істемейді. Жоғарыдағы «⋯» белгісін басып, «Браузерде ашу» (Chrome немесе Safari) таңдаңыз.'));
@@ -137,8 +138,10 @@
   css.textContent = '.gacc{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(0,0,0,.15);background:#fff;color:#1b1f4b;border-radius:999px;padding:6px 12px;font:600 13px Montserrat,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.gacc img{width:18px;height:18px;border-radius:50%}.gpop{position:fixed;right:12px;top:64px;z-index:40;background:#fff;color:#1b1f4b;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:14px 16px;max-width:300px;font:14px Montserrat,system-ui,sans-serif}.gpop code{font-size:11px;word-break:break-all;background:#f3f4f8;padding:2px 4px;border-radius:4px}';
   document.head.appendChild(css);
   var G = '<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  var googleOff = false;
   function renderAcc(u) {
     var go = function () {
+      if (googleOff && isAnon(u)) { var x = document.getElementById('gacc'); if (x) x.remove(); return; }
       var cab = document.getElementById('cab-link'); if (!cab) return;
       var b = document.getElementById('gacc');
       if (!b) { b = document.createElement('button'); b.id = 'gacc'; b.type = 'button'; b.className = 'gacc'; b.setAttribute('data-nt', ''); cab.parentNode.insertBefore(b, cab); }
@@ -163,5 +166,8 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
   window.elkaLogin = login;
-  readyP.then(function (u) { renderAcc(u); });
+  // Кнопка Google видна, только если вход через Google включён в Supabase
+  var googleP = fetch(URL_.replace(/\/$/, '') + '/auth/v1/settings', { headers: { apikey: KEY } })
+    .then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.external && j.external.google); }).catch(function () { return true; });
+  Promise.all([readyP, googleP]).then(function (a) { if (a[1]) renderAcc(a[0]); else { googleOff = true; renderAcc(a[0]); } });
 })();
