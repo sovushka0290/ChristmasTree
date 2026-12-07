@@ -103,9 +103,25 @@
       if (name === 'user') return { id: async function () { var u = await readyP; return u ? u.id : null; }, canEdit: function () { return isAdminP; } };
       if (name === 'downloads') return {
         save: async function (o) {
-          var href = String(o.data || '');
-          if (href.indexOf('data:') !== 0) href = URL.createObjectURL(new Blob([href], { type: /\.csv$/.test(o.filename) ? 'text/csv;charset=utf-8' : 'text/html;charset=utf-8' }));
-          var a = document.createElement('a'); a.href = href; a.download = o.filename || 'file'; document.body.appendChild(a); a.click(); a.remove();
+          var fn = o.filename || 'file', d = String(o.data || ''), blob;
+          if (d.indexOf('data:') === 0) { var r = await fetch(d); blob = await r.blob(); }
+          else blob = new Blob([d], { type: /\.csv$/.test(fn) ? 'text/csv;charset=utf-8' : 'text/html;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          var inApp2 = /Instagram|FBAN|FBAV|Line\/|; wv\)|WhatsApp|Telegram/i.test(navigator.userAgent);
+          if (!ios && !inApp2 && !/Android/i.test(navigator.userAgent)) { var a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); return; }
+          // телефон: файл сохраняется по нажатию пользователя
+          var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) { location.href = url; return; }
+          var isImg = /^image\//.test(blob.type), file = null; try { file = new File([blob], fn, { type: blob.type }); } catch (_) {}
+          var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+          m.innerHTML = '<span class="tag">' + T('Файл готов', 'Файл дайын') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Сохраните файл', 'Файлды сақтаңыз') + '</h2>' +
+            (isImg ? '<img src="' + url + '" alt="" style="display:block;max-width:100%;max-height:46vh;margin:10px auto;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2)">' : '<p class="muted" style="word-break:break-all">' + fn + '</p>') +
+            '<p class="small muted">' + (canShare ? T('Нажмите «Сохранить» и выберите «Сохранить в Файлы»' + (isImg ? ' или «Сохранить изображение»' : '') + '.', '«Сақтау» батырмасын басып, «Файлдарға сақтау»' + (isImg ? ' немесе «Суретті сақтау»' : '') + ' таңдаңыз.') : (isImg ? T('Нажмите на картинку и удерживайте → «Сохранить в Фото». Или нажмите «Открыть».', 'Суретті басып тұрыңыз → «Фотоға сақтау». Немесе «Ашу» батырмасын басыңыз.') : T('Нажмите «Открыть», затем «Поделиться» → «Сохранить в Файлы».', '«Ашу» батырмасын басып, «Бөлісу» → «Файлдарға сақтау» таңдаңыз.'))) +
+            (inApp2 ? '<p class="small" style="color:#b26200">' + T('Если не сохраняется — откройте сайт в Safari или Chrome (меню ⋯ → «Открыть в браузере»).', 'Сақталмаса — сайтты Safari немесе Chrome-да ашыңыз (⋯ мәзірі → «Браузерде ашу»).') + '</p>' : '') +
+            '<p class="row">' + (canShare ? '<button class="btn gold" type="button" id="dl-share">' + T('Сохранить', 'Сақтау') + '</button>' : '') + '<a class="btn' + (canShare ? ' ghost' : ' gold') + '" id="dl-open" href="' + url + '" target="_blank" rel="noopener" download="' + fn + '">' + T('Открыть', 'Ашу') + '</a><button class="btn ghost" type="button" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
+          ov.classList.add('on');
+          var sb2 = document.getElementById('dl-share');
+          if (sb2) sb2.onclick = async function () { try { await navigator.share({ files: [file], title: fn }); } catch (_) {} };
         }
       };
       return null;
