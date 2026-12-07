@@ -28,7 +28,7 @@
     } catch (_) { return null; }
   })();
   sb.auth.onAuthStateChange(function (ev, s) { if (s && !isAnon(s.user)) renderAcc(s.user); });
-  var isAnon = function (u) { return !u || u.is_anonymous || !(u.identities || []).some(function (i) { return i.provider === 'google'; }); };
+  var isAnon = function (u) { return !u || !!u.is_anonymous; };
 
   /* ---------- база: документы как в Firestore ---------- */
   var split = function (p) { var a = String(p).split('/'); return { col: a[0], id: a[1] }; };
@@ -93,7 +93,7 @@
     } catch (_) {}
   }
   var isAdminP = readyP.then(async function (u) {
-    if (!u || isAnon(u)) return false;
+    if (!u || u.is_anonymous) return false;
     try { var r = await sb.from('admins').select('uid').eq('uid', u.id).limit(1); if (r.data && r.data.length) { seedIfEmpty(); return true; } } catch (_) {}
     return false;
   });
@@ -165,6 +165,40 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
+
+  /* ---------- вход администратора по e-mail и паролю ---------- */
+  function adminLogin() {
+    var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return;
+    m.innerHTML = '<span class="tag">' + T('Для фонда', 'Қор үшін') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход для администратора', 'Әкімші ретінде кіру') + '</h2>' +
+      '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password">' +
+      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><button class="btn ghost" type="button" id="ad-new">' + T('Создать аккаунт', 'Аккаунт ашу') + '</button></p></form>' +
+      '<p class="small muted" style="margin-top:10px">' + T('Права администратора даёт фонд. Ваш ID:', 'Әкімші құқығын қор береді. Сіздің ID:') + ' <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
+    ov.classList.add('on');
+    sb.auth.getUser().then(function (r) { var u = r.data.user; var c = document.getElementById('ad-id'); if (c && u) c.textContent = u.id; });
+    var err = function (t) { var e = document.getElementById('ad-err'); if (e) e.textContent = t; };
+    document.getElementById('f-adm').onsubmit = async function (e) {
+      e.preventDefault();
+      var r = await sb.auth.signInWithPassword({ email: document.getElementById('ad-em').value.trim(), password: document.getElementById('ad-pw').value });
+      if (r.error) return err(T('Неверный e-mail или пароль, или аккаунт ещё не подтверждён фондом.', 'E-mail не құпиясөз қате немесе аккаунтты қор әлі растамаған.'));
+      location.hash = '#admin'; location.reload();
+    };
+    document.getElementById('ad-new').onclick = async function () {
+      var em = document.getElementById('ad-em').value.trim(), pw = document.getElementById('ad-pw').value;
+      if (!em || pw.length < 8) return err(T('Введите e-mail и пароль не короче 8 символов.', 'E-mail мен кемінде 8 таңбалы құпиясөз енгізіңіз.'));
+      var u = (await sb.auth.getUser()).data.user;
+      var r = u && u.is_anonymous ? await sb.auth.updateUser({ email: em, password: pw }) : await sb.auth.signUp({ email: em, password: pw });
+      if (r.error) return err(T('Не получилось: ', 'Болмады: ') + r.error.message);
+      err('');
+      m.querySelector('form').outerHTML = '<div class="thanks" style="text-align:left">' + T('Аккаунт создан. Сообщите фонду (или Claude) ваш e-mail — после подтверждения войдите здесь с этим e-mail и паролем.', 'Аккаунт ашылды. E-mail-ыңызды қорға (немесе Claude-қа) хабарлаңыз — растағаннан кейін осы жерден кіріңіз.') + '</div>';
+    };
+  }
+  window.elkaAdminLogin = adminLogin;
+  function footLink() {
+    var w = document.querySelector('#foot .wrap'); if (!w || document.getElementById('adm-link')) return;
+    var a = document.createElement('a'); a.href = '#'; a.id = 'adm-link'; a.setAttribute('data-nt', ''); a.textContent = T('Вход для администратора', 'Әкімші ретінде кіру');
+    a.onclick = function (e) { e.preventDefault(); adminLogin(); }; w.appendChild(document.createTextNode(' ')); w.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', footLink); else footLink();
   window.elkaLogin = login;
   // Кнопка Google видна, только если вход через Google включён в Supabase
   var googleP = fetch(URL_.replace(/\/$/, '') + '/auth/v1/settings', { headers: { apikey: KEY } })
