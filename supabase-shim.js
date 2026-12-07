@@ -82,7 +82,6 @@
 
   /* ---------- первый вход администратора: начальные данные ---------- */
   var SEED = {
-    'partners/zebra': { addr: 'Актобе', code: 'zebra', created: 1, hidden: false, kind: 'tree', logoFile: 'zebra-dark.png', logoId: null, name: 'Зебра кофе', person: '', ph: '' },
     'coorgs/zello': { name: 'Zello Poisk Актобе 04', about: 'Городское сообщество Zello Poisk Актобе 04. Помогает рассказать об акции жителям Актобе и найти партнёров.', aboutKz: 'Zello Poisk Ақтөбе 04 қалалық қауымдастығы. Акция туралы ақтөбеліктерге жеткізуге және серіктестер табуға көмектеседі.', link: '', logo: null, logoFile: 'zello.png', hidden: false, order: 1, created: Date.now(), code: 'zl04ak', inv: 'zk7q2m9x4h1p' }
   };
   async function seedIfEmpty() {
