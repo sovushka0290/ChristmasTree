@@ -1126,16 +1126,16 @@ async function makePromo(p,isCo,fmt){const I=promoInfo(p,isCo),kz=I.kz,story=fmt
     g.fillStyle='#cfd2ff';g.font='600 26px Montserrat, sans-serif';g.fillText('#ЁлкаЖеланий  #ТілектерШыршасы  #Актобе',W/2,1292);
   }
   return c.toDataURL('image/png')}
-async function dlImg(u,fn,bt){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:fn,data:u});if(bt)bt.textContent='Скачано';return}}catch(_){}const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();if(bt)bt.textContent='Скачано'}
+async function dlImg(u,fn,bt){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:fn,data:u});if(bt)bt.textContent=T_('Скачано');return}}catch(_){}const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();if(bt)bt.textContent=T_('Скачано')}
 function promoBox(isCo){return `<div class="box promo" id="promo"><h3>Поделитесь акцией у себя в соцсетях</h3><p class="small muted">Мы сделали для вас картинки с вашим личным QR-кодом и ссылкой на сайт. Скачайте и опубликуйте в Instagram: в сторис и в ленте. Все, кто придёт по вашему QR-коду, попадут в вашу статистику.</p><div class="promo-g"><figure><div class="promo-ph" id="pr-story">Готовим картинку…</div><figcaption>Для сторис</figcaption><button class="btn gold" type="button" data-pdl="story" disabled>Скачать для сторис</button></figure><figure><div class="promo-ph" id="pr-post">Готовим картинку…</div><figcaption>Для поста</figcaption><button class="btn gold" type="button" data-pdl="post" disabled>Скачать для поста</button></figure></div><p class="small muted">В сторис добавьте стикер «Ссылка» с адресом сайта, чтобы подписчики могли перейти одним нажатием.</p><label for="pr-cap"><b>Текст для поста</b></label><textarea id="pr-cap" rows="7" readonly data-nt></textarea><p class="row"><button class="btn" type="button" id="pr-copy">Скопировать текст</button>${navigator.share?'<button class="btn ghost" type="button" id="pr-share">Поделиться</button>':''}</p></div>`}
 async function fillPromo(p,isCo){const box=$('#promo');if(!box)return;const I=promoInfo(p,isCo);$('#pr-cap').value=I.cap;
+  const cp=$('#pr-copy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(I.cap);cp.textContent=T_('Скопировано')}catch(_){$('#pr-cap').select()}};
   const key=[p.code,LANG,I.url,logoOf(p).length,p.name,coorgs.map(x=>x.id+(x.hidden?1:0)).join()].join('|');
   if(!promoCache[key])promoCache[key]={story:makePromo(p,isCo,'story'),post:makePromo(p,isCo,'post')};const P=promoCache[key];
   const nm=String(p.name||'partner').replace(/[^\wА-Яа-яЁёӘәІіҢңҒғҮүҰұҚқӨөҺһ ]/g,'').trim().replace(/ +/g,'-')||'partner';
   for(const f of ['story','post']){let u;try{u=await P[f]}catch(_){delete promoCache[key];const ph=$('#pr-'+f);if(ph)ph.textContent='Не получилось сделать картинку';continue}
-    const ph=$('#pr-'+f);if(!ph||!$('#promo'))return;ph.innerHTML=`<img src="${u}" alt="${f==='story'?'Картинка для сторис':'Картинка для поста'}">`;ph.classList.add('on');
-    const bt=box.querySelector(`[data-pdl="${f}"]`);bt.disabled=false;bt.onclick=()=>dlImg(u,`elka-zhelaniy-${nm}-${f}.png`,bt)}
-  $('#pr-copy').onclick=async()=>{try{await navigator.clipboard.writeText(I.cap);$('#pr-copy').textContent='Скопировано'}catch(_){$('#pr-cap').select()}};
+    const ph=$('#pr-'+f),bx=$('#promo');if(!ph||!bx)return;ph.innerHTML=`<img src="${u}" alt="${f==='story'?'Картинка для сторис':'Картинка для поста'}">`;ph.classList.add('on');
+    const bt=bx.querySelector(`[data-pdl="${f}"]`);if(bt){bt.disabled=false;bt.onclick=()=>dlImg(u,`elka-zhelaniy-${nm}-${f}.png`,bt)}}
   const sh=$('#pr-share');if(sh)sh.onclick=async()=>{try{const u=await P.story,bl=await (await fetch(u)).blob(),f=new File([bl],'elka-zhelaniy-story.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:I.cap});else await navigator.share({text:I.cap})}catch(_){}}}
 function renderPartners(){
   const v=visParts();
