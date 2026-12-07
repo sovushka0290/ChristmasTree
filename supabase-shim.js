@@ -211,7 +211,14 @@
       document.getElementById('sa-out').onclick = function (e) { e.preventDefault(); logout(); };
       return;
     }
-    if (!(await hasCab(u))) return;
+    if (!(await hasCab(u))) {
+      if (document.getElementById('save-acc')) return;
+      var dl = document.createElement('div'); dl.id = 'save-acc'; dl.className = 'narrow'; dl.setAttribute('data-nt', '');
+      dl.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><b>' + T('Уже зарегистрированы или фонд выдал вам логин и пароль?', 'Тіркелдіңіз бе немесе қор сізге логин мен құпиясөз берді ме?') + '</b><br><span class="small muted">' + T('Войдите — откроется ваш кабинет.', 'Кіріңіз — кабинетіңіз ашылады.') + '</span></div><button class="btn" type="button" id="sa-login">' + T('Войти', 'Кіру') + '</button></div>';
+      sec.insertBefore(dl, sec.firstChild);
+      document.getElementById('sa-login').onclick = function () { adminLogin(); };
+      return;
+    }
     if (document.getElementById('save-acc')) return;
     var d = document.createElement('div'); d.id = 'save-acc'; d.className = 'narrow'; d.setAttribute('data-nt', '');
     d.innerHTML = '<div class="box" style="border:2px solid #f2b632;margin-bottom:16px"><b>' + T('Сохраните вход в кабинет', 'Кабинетке кіруді сақтаңыз') + '</b><p class="small" style="margin:4px 0 8px">' +
