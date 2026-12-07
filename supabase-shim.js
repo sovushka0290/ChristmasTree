@@ -168,18 +168,19 @@
   /* ---------- вход администратора по e-mail и паролю ---------- */
   function adminLogin() {
     var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return;
-    m.innerHTML = '<span class="tag">' + T('Для фонда', 'Қор үшін') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход для администратора', 'Әкімші ретінде кіру') + '</h2>' +
+    m.innerHTML = '<span class="tag">' + T('Опека, детдома, партнёры, курьеры, фонд', 'Қорғаншылық, балалар үйлері, серіктестер, курьерлер, қор') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход в кабинет', 'Кабинетке кіру') + '</h2>' +
       '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password">' +
-      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><button class="btn ghost" type="button" id="ad-new">' + T('Создать аккаунт', 'Аккаунт ашу') + '</button></p></form>' +
-      '<p class="small muted" style="margin-top:10px">' + T('Права администратора даёт фонд. Ваш ID:', 'Әкімші құқығын қор береді. Сіздің ID:') + ' <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
+      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><button class="btn ghost" type="button" id="ad-new">' + T('Новый аккаунт фонда', 'Қордың жаңа аккаунты') + '</button></p></form>' +
+      '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — позвоните в фонд.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
     ov.classList.add('on');
     sb.auth.getUser().then(function (r) { var u = r.data.user; var c = document.getElementById('ad-id'); if (c && u) c.textContent = u.id; });
     var err = function (t) { var e = document.getElementById('ad-err'); if (e) e.textContent = t; };
     document.getElementById('f-adm').onsubmit = async function (e) {
       e.preventDefault();
       var r = await sb.auth.signInWithPassword({ email: document.getElementById('ad-em').value.trim(), password: document.getElementById('ad-pw').value });
-      if (r.error) return err(T('Неверный e-mail или пароль, или аккаунт ещё не подтверждён фондом.', 'E-mail не құпиясөз қате немесе аккаунтты қор әлі растамаған.'));
-      location.hash = '#admin'; location.reload();
+      if (r.error) return err(T('Неверный e-mail или пароль.', 'E-mail не құпиясөз қате.'));
+      var adm = false; try { var q = await sb.from('admins').select('uid').eq('uid', r.data.user.id).limit(1); adm = !!(q.data && q.data.length); } catch (_) {}
+      location.hash = adm ? '#admin' : '#kabinet'; location.reload();
     };
     document.getElementById('ad-new').onclick = async function () {
       var em = document.getElementById('ad-em').value.trim(), pw = document.getElementById('ad-pw').value;
@@ -191,6 +192,47 @@
       m.querySelector('form').outerHTML = '<div class="thanks" style="text-align:left">' + T('Аккаунт создан. Сообщите фонду (или Claude) ваш e-mail — после подтверждения войдите здесь с этим e-mail и паролем.', 'Аккаунт ашылды. E-mail-ыңызды қорға (немесе Claude-қа) хабарлаңыз — растағаннан кейін осы жерден кіріңіз.') + '</div>';
     };
   }
+
+  /* ---------- сохранить вход: e-mail и пароль для анонимного кабинета ---------- */
+  var SAVEV = { kabinet: 1, opeka: 1, partneram: 1, kurier: 1, soorg: 1, 'info-partner': 1 };
+  async function hasCab(u) {
+    try { var r = await sb.from('docs').select('path').eq('id', u.id).in('col', ['orgs', 'partnerApps', 'partners', 'couriers', 'donors', 'mediaApps']).limit(1); return !!(r.data && r.data.length); } catch (_) { return false; }
+  }
+  function escH(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  async function saveBox() {
+    var old = document.getElementById('save-acc'); if (old) old.remove();
+    var v = (location.hash || '').replace('#', '').split('?')[0]; if (!SAVEV[v]) return;
+    var u = await readyP; if (!u) return;
+    var sec = document.getElementById('v-' + v); if (!sec) return;
+    if (!u.is_anonymous) {
+      var d0 = document.createElement('div'); d0.id = 'save-acc'; d0.className = 'narrow'; d0.setAttribute('data-nt', '');
+      d0.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + T('Вы вошли как', 'Сіз кірдіңіз:') + ' <b>' + escH(u.email) + '</b> · <a href="#" id="sa-out">' + T('Выйти', 'Шығу') + '</a></p>';
+      sec.insertBefore(d0, sec.firstChild);
+      document.getElementById('sa-out').onclick = function (e) { e.preventDefault(); logout(); };
+      return;
+    }
+    if (!(await hasCab(u))) return;
+    if (document.getElementById('save-acc')) return;
+    var d = document.createElement('div'); d.id = 'save-acc'; d.className = 'narrow'; d.setAttribute('data-nt', '');
+    d.innerHTML = '<div class="box" style="border:2px solid #f2b632;margin-bottom:16px"><b>' + T('Сохраните вход в кабинет', 'Кабинетке кіруді сақтаңыз') + '</b><p class="small" style="margin:4px 0 8px">' +
+      T('Сейчас кабинет открывается только на этом устройстве и в этом браузере. Задайте e-mail и пароль — и входите с любого телефона или компьютера через «Вход» внизу сайта.', 'Қазір кабинет тек осы құрылғыда және осы браузерде ашылады. E-mail мен құпиясөз қойыңыз — сонда сайттың төменгі жағындағы «Кіру» арқылы кез келген телефоннан немесе компьютерден кіресіз.') + '</p>' +
+      '<form id="f-sa"><label for="sa-em">E-mail</label><input id="sa-em" type="email" required autocomplete="username"><label for="sa-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="sa-pw" type="password" minlength="8" required autocomplete="new-password"><p class="err" id="sa-err"></p><button class="btn">' + T('Сохранить вход', 'Кіруді сақтау') + '</button></form></div>';
+    sec.insertBefore(d, sec.firstChild);
+    document.getElementById('f-sa').onsubmit = async function (e) {
+      e.preventDefault(); var b = e.target.querySelector('.btn'); b.disabled = true;
+      var em = document.getElementById('sa-em').value.trim(), pw = document.getElementById('sa-pw').value;
+      var r = await sb.auth.updateUser({ email: em, password: pw });
+      var er = document.getElementById('sa-err');
+      if (r.error) { b.disabled = false; er.textContent = /already|registered|exists/i.test(r.error.message) ? T('Этот e-mail уже занят. Укажите другой или войдите через «Вход» внизу сайта.', 'Бұл e-mail бос емес. Басқасын көрсетіңіз немесе төмендегі «Кіру» арқылы кіріңіз.') : T('Не получилось: ', 'Болмады: ') + r.error.message; return; }
+      var ok = r.data && r.data.user && r.data.user.email === em;
+      d.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px"><b>' + (ok ? T('Готово! Вход сохранён.', 'Дайын! Кіру сақталды.') : T('Почти готово', 'Аз қалды')) + '</b><p class="small" style="margin:4px 0 0">' +
+        (ok ? T('Теперь на любом устройстве нажмите «Вход» внизу сайта и введите', 'Енді кез келген құрылғыда сайттың төменгі жағындағы «Кіру» батырмасын басып, енгізіңіз:') + ' <b>' + escH(em) + '</b> ' + T('и пароль.', 'және құпиясөз.')
+          : T('Фонд подтвердит ваш e-mail, после этого входите через «Вход» внизу сайта.', 'Қор e-mail-ыңызды растайды, содан кейін төмендегі «Кіру» арқылы кіріңіз.')) + '</p></div>';
+    };
+  }
+  var saT; function saveSoon() { clearTimeout(saT); saT = setTimeout(saveBox, 400); }
+  window.addEventListener('hashchange', saveSoon);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', saveSoon); else saveSoon();
   window.elkaAdminLogin = adminLogin;
   function footLink() {
     var w = document.querySelector('#foot .wrap'); if (!w || document.getElementById('adm-link')) return;
