@@ -25,7 +25,7 @@ alter table public.docs enable row level security;
 
 drop policy if exists docs_read on public.docs;
 create policy docs_read on public.docs for select using (
-  col in ('wishes','letters','thanks','scans','settings','partners','approved','coorgs','crew','teams','team','media')
+  col in ('wishes','letters','thanks','scans','settings','partners','approved','coorgs','crew','teams','team','media','press')
   or (col in ('donors','partnerApps','orgs','couriers','mediaApps') and id = auth.uid()::text)
   or public.is_admin()
 );
