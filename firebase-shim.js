@@ -1,0 +1,141 @@
+/* Подключение сайта «Ёлка желаний» к Firebase вместо базы Claude.
+   Сайт обращается к window.claude.use('db' | 'user' | 'downloads') — здесь эти функции сделаны на Firebase. */
+(function () {
+  var cfg = window.FIREBASE_CONFIG || {};
+  var configured = cfg.apiKey && cfg.apiKey.indexOf('ВСТАВЬТЕ') < 0;
+  var LANG = function () { try { return localStorage.getItem('elka-lang') || 'kz'; } catch (_) { return 'kz'; } };
+  var T = function (ru, kz) { return LANG() === 'kz' ? kz : ru; };
+
+  if (!configured || !window.firebase) {
+    window.claude = { use: async function () { return null; } };
+    document.addEventListener('DOMContentLoaded', function () {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#d63638;color:#fff;padding:10px 16px;font:600 14px sans-serif;text-align:center';
+      d.textContent = 'Сайт ещё не подключён к базе: заполните firebase-config.js (см. README).';
+      document.body.appendChild(d);
+    });
+    return;
+  }
+
+  firebase.initializeApp(cfg);
+  var auth = firebase.auth();
+  var fs = firebase.firestore();
+  try { fs.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (_) {}
+  auth.languageCode = LANG() === 'kz' ? 'kk' : 'ru';
+
+  // Ждём, пока станет известно, кто зашёл. Если никто — входим анонимно,
+  // чтобы сайт сразу работал (в т.ч. из браузера Instagram).
+  var readyP = new Promise(function (ok) {
+    var done = false;
+    auth.getRedirectResult().catch(function (e) { handleLinkError(e); });
+    auth.onAuthStateChanged(function (u) {
+      if (u) { if (!done) { done = true; ok(u); } renderAcc(u); return; }
+      auth.signInAnonymously().catch(function () { if (!done) { done = true; ok(null); } });
+    });
+  });
+
+  var SEED = {
+    'partners/zebra': { addr: 'Актобе', code: 'zebra', created: 1, hidden: false, kind: 'tree', logoFile: 'zebra-dark.png', logoId: null, name: 'Зебра кофе', person: '', ph: '' },
+    'coorgs/zello': { name: 'Zello Poisk Актобе 04', about: 'Городское сообщество Zello Poisk Актобе 04. Помогает рассказать об акции жителям Актобе и найти партнёров.', aboutKz: 'Zello Poisk Ақтөбе 04 қалалық қауымдастығы. Акция туралы ақтөбеліктерге жеткізуге және серіктестер табуға көмектеседі.', link: '', logo: null, logoFile: 'zello.png', hidden: false, order: 1, created: Date.now(), code: 'zl04ak', inv: 'zk7q2m9x4h1p' }
+  };
+  async function seedIfEmpty() {
+    try {
+      var s = await fs.doc('settings/main').get();
+      if (s.exists) return;
+      var base = location.origin + '/';
+      await fs.doc('settings/main').set({ closed: false, days: 5, deadline: '30 декабря', limit: 'до 100 000 ₸', maxPer: 2, phone: '+77066539927', url: base });
+      for (var k in SEED) await fs.doc(k).set(SEED[k]);
+    } catch (_) {}
+  }
+
+  var isAdminP = readyP.then(async function (u) {
+    if (!u || u.isAnonymous) return false;
+    try { var d = await fs.doc('admins/' + u.uid).get(); if (d.exists) { seedIfEmpty(); return true; } } catch (_) {}
+    return false;
+  });
+
+  window.claude = {
+    use: async function (name) {
+      if (name === 'db') { await readyP; return fs; }
+      if (name === 'user') return { id: async function () { var u = await readyP; return u ? u.uid : null; }, canEdit: function () { return isAdminP; } };
+      if (name === 'downloads') return {
+        save: async function (o) {
+          var href = String(o.data || '');
+          if (href.indexOf('data:') !== 0) href = URL.createObjectURL(new Blob([href], { type: /\.csv$/.test(o.filename) ? 'text/csv;charset=utf-8' : 'text/html;charset=utf-8' }));
+          var a = document.createElement('a'); a.href = href; a.download = o.filename || 'file'; document.body.appendChild(a); a.click(); a.remove();
+        }
+      };
+      return null;
+    }
+  };
+
+  /* ---------- Вход через Google ---------- */
+  var inApp = /Instagram|FBAN|FBAV|Line\/|; wv\)|WhatsApp|Telegram/i.test(navigator.userAgent);
+  var provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  function handleLinkError(e) {
+    if (!e) return;
+    if (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') {
+      // Этот Google-аккаунт уже входил раньше — открываем его кабинет
+      if (e.credential) return auth.signInWithCredential(e.credential).then(function () { location.reload(); });
+    }
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    alertBox(T('Не получилось войти через Google. Попробуйте ещё раз.', 'Google арқылы кіру мүмкін болмады. Қайталап көріңіз.'));
+  }
+  async function login() {
+    if (inApp) {
+      alertBox(T('Вход через Google не работает внутри Instagram, WhatsApp и Telegram. Нажмите «⋯» вверху и выберите «Открыть в браузере» (Chrome или Safari).',
+                 'Google арқылы кіру Instagram, WhatsApp және Telegram ішінде жұмыс істемейді. Жоғарыдағы «⋯» белгісін басып, «Браузерде ашу» (Chrome немесе Safari) таңдаңыз.'));
+      return;
+    }
+    var u = auth.currentUser;
+    try {
+      if (u && u.isAnonymous) await u.linkWithPopup(provider); else await auth.signInWithPopup(provider);
+      location.reload();
+    } catch (e) {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+        if (u && u.isAnonymous) return u.linkWithRedirect(provider);
+        return auth.signInWithRedirect(provider);
+      }
+      handleLinkError(e);
+    }
+  }
+  async function logout() { await auth.signOut(); location.reload(); }
+
+  function alertBox(msg) {
+    var ov = document.getElementById('ov'), m = document.getElementById('modal');
+    if (ov && m) { m.innerHTML = '<p style="font-size:16px;line-height:1.5"></p><p><button class="btn" data-close>OK</button></p>'; m.firstChild.textContent = msg; ov.classList.add('on'); }
+    else window.alert(msg);
+  }
+
+  var css = document.createElement('style');
+  css.textContent = '.gacc{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(0,0,0,.15);background:#fff;color:#1b1f4b;border-radius:999px;padding:6px 12px;font:600 13px Montserrat,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.gacc img{width:18px;height:18px;border-radius:50%}.gpop{position:fixed;right:12px;top:64px;z-index:40;background:#fff;color:#1b1f4b;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:14px 16px;max-width:300px;font:14px Montserrat,system-ui,sans-serif}.gpop code{font-size:11px;word-break:break-all;background:#f3f4f8;padding:2px 4px;border-radius:4px}';
+  document.head.appendChild(css);
+
+  var G = '<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  function renderAcc(u) {
+    var go = function () {
+      var cab = document.getElementById('cab-link'); if (!cab) return;
+      var b = document.getElementById('gacc');
+      if (!b) { b = document.createElement('button'); b.id = 'gacc'; b.type = 'button'; b.className = 'gacc'; b.setAttribute('data-nt', ''); cab.parentNode.insertBefore(b, cab); }
+      if (!u || u.isAnonymous) {
+        b.innerHTML = G + '<span>' + T('Войти через Google', 'Google арқылы кіру') + '</span>';
+        b.title = T('Чтобы кабинет был доступен с любого телефона', 'Кабинет кез келген телефоннан ашылуы үшін');
+        b.onclick = login;
+      } else {
+        b.innerHTML = (u.photoURL ? '<img src="' + u.photoURL + '" alt="">' : G) + '<span></span>';
+        b.lastChild.textContent = (u.displayName || u.email || 'Google').split(' ')[0];
+        b.onclick = function () {
+          var p = document.getElementById('gpop'); if (p) { p.remove(); return; }
+          p = document.createElement('div'); p.id = 'gpop'; p.className = 'gpop';
+          p.innerHTML = '<div style="font-weight:700"></div><div class="small" style="color:#5a6b6b;margin:2px 0 10px"></div><div style="font-size:12px;color:#5a6b6b">' + T('Ваш ID (нужен фонду, чтобы дать права администратора):', 'Сіздің ID (әкімші құқығын беру үшін қорға керек):') + '</div><code></code><p style="margin:12px 0 0"><button class="btn ghost" type="button" style="font-size:13px;min-height:34px">' + T('Выйти', 'Шығу') + '</button></p>';
+          p.children[0].textContent = u.displayName || ''; p.children[1].textContent = u.email || ''; p.querySelector('code').textContent = u.uid;
+          p.querySelector('button').onclick = logout;
+          document.body.appendChild(p);
+        };
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  }
+})();
