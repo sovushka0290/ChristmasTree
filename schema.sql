@@ -25,8 +25,8 @@ alter table public.docs enable row level security;
 
 drop policy if exists docs_read on public.docs;
 create policy docs_read on public.docs for select using (
-  col in ('wishes','letters','thanks','scans','settings','partners','approved','coorgs','crew','teams','team')
-  or (col in ('donors','partnerApps','orgs','couriers') and id = auth.uid()::text)
+  col in ('wishes','letters','thanks','scans','settings','partners','approved','coorgs','crew','teams','team','media')
+  or (col in ('donors','partnerApps','orgs','couriers','mediaApps') and id = auth.uid()::text)
   or public.is_admin()
 );
 
@@ -34,7 +34,7 @@ drop policy if exists docs_insert on public.docs;
 create policy docs_insert on public.docs for insert with check (
   path = col || '/' || id and (
     (col in ('wishes','letters','thanks') and auth.uid() is not null)
-    or (col in ('donors','partnerApps','orgs','couriers','scans') and id = auth.uid()::text)
+    or (col in ('donors','partnerApps','orgs','couriers','scans','mediaApps') and id = auth.uid()::text)
     or public.is_admin()
   )
 );
@@ -42,14 +42,14 @@ create policy docs_insert on public.docs for insert with check (
 drop policy if exists docs_update on public.docs;
 create policy docs_update on public.docs for update using (
   (col in ('wishes','letters','thanks') and auth.uid() is not null)
-  or (col in ('donors','partnerApps','orgs','couriers','scans') and id = auth.uid()::text)
+  or (col in ('donors','partnerApps','orgs','couriers','scans','mediaApps') and id = auth.uid()::text)
   or public.is_admin()
 ) with check (path = col || '/' || id);
 
 drop policy if exists docs_delete on public.docs;
 create policy docs_delete on public.docs for delete using (
   (col in ('wishes','letters','thanks') and auth.uid() is not null)
-  or (col in ('donors','partnerApps','orgs','couriers','scans') and id = auth.uid()::text)
+  or (col in ('donors','partnerApps','orgs','couriers','scans','mediaApps') and id = auth.uid()::text)
   or public.is_admin()
 );
 
