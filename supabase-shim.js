@@ -195,8 +195,9 @@
   window.elkaAdminLogin = adminLogin;
   function footLink() {
     var w = document.querySelector('#foot .wrap'); if (!w || document.getElementById('adm-link')) return;
-    var a = document.createElement('a'); a.href = '#'; a.id = 'adm-link'; a.setAttribute('data-nt', ''); a.textContent = T('Вход для администратора', 'Әкімші ретінде кіру');
+    var a = document.createElement('a'); a.href = '#'; a.id = 'adm-link'; a.setAttribute('data-nt', ''); a.textContent = T('Вход', 'Кіру');
     a.onclick = function (e) { e.preventDefault(); adminLogin(); }; w.appendChild(document.createTextNode(' ')); w.appendChild(a);
+    isAdminP.then(function (ok) { if (ok) { a.textContent = T('Панель фонда', 'Қор панелі'); a.href = '#admin'; a.onclick = null; } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', footLink); else footLink();
   window.elkaLogin = login;
