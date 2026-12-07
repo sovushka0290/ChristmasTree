@@ -238,7 +238,7 @@
     if (document.getElementById('save-acc')) return;
     var d = document.createElement('div'); d.id = 'save-acc'; d.className = 'narrow'; d.setAttribute('data-nt', '');
     d.innerHTML = '<div class="box" style="border:2px solid #f2b632;margin-bottom:16px"><b>' + T('Сохраните вход в кабинет', 'Кабинетке кіруді сақтаңыз') + '</b><p class="small" style="margin:4px 0 8px">' +
-      T('Сейчас кабинет открывается только на этом устройстве и в этом браузере. Задайте e-mail и пароль — и входите с любого телефона или компьютера через «Вход» внизу сайта.', 'Қазір кабинет тек осы құрылғыда және осы браузерде ашылады. E-mail мен құпиясөз қойыңыз — сонда сайттың төменгі жағындағы «Кіру» арқылы кез келген телефоннан немесе компьютерден кіресіз.') + '</p>' +
+      T('Сейчас кабинет открывается только на этом устройстве и в этом браузере. Задайте e-mail и пароль — и входите с любого телефона или компьютера через «Войти» вверху сайта.', 'Қазір кабинет тек осы құрылғыда және осы браузерде ашылады. E-mail мен құпиясөз қойыңыз — сонда сайттың жоғарғы жағындағы «Кіру» арқылы кез келген телефоннан немесе компьютерден кіресіз.') + '</p>' +
       '<form id="f-sa"><label for="sa-em">E-mail</label><input id="sa-em" type="email" required autocomplete="username"><label for="sa-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="sa-pw" type="password" minlength="8" required autocomplete="new-password"><p class="err" id="sa-err"></p><button class="btn">' + T('Сохранить вход', 'Кіруді сақтау') + '</button></form></div>';
     sec.insertBefore(d, sec.firstChild);
     document.getElementById('f-sa').onsubmit = async function (e) {
@@ -246,11 +246,16 @@
       var em = document.getElementById('sa-em').value.trim(), pw = document.getElementById('sa-pw').value;
       var r = await sb.auth.updateUser({ email: em, password: pw });
       var er = document.getElementById('sa-err');
-      if (r.error) { b.disabled = false; er.textContent = /already|registered|exists/i.test(r.error.message) ? T('Этот e-mail уже занят. Укажите другой или войдите через «Вход» внизу сайта.', 'Бұл e-mail бос емес. Басқасын көрсетіңіз немесе төмендегі «Кіру» арқылы кіріңіз.') : T('Не получилось: ', 'Болмады: ') + r.error.message; return; }
+      if (r.error && /rate limit|too many|security purposes/i.test(r.error.message)) { b.disabled = false;
+        var ph = '77066539927'; try { var sd = (await sb.from('docs').select('data').eq('col', 'settings').eq('id', 'main').limit(1)).data; var p0 = sd && sd[0] && sd[0].data && sd[0].data.phone; if (p0) { var dd = String(p0).replace(/\D/g, ''); if (dd.length === 11 && dd[0] === '8') dd = '7' + dd.slice(1); if (dd.length >= 11) ph = dd; } } catch (_) {}
+        var msg = T('Здравствуйте! Прошу выдать вход в кабинет «Ёлки желаний». Мой e-mail: ', 'Сәлеметсіз бе! «Тілектер шыршасы» кабинетіне кіру беруіңізді сұраймын. E-mail: ') + em + ' · ID: ' + u.id;
+        er.innerHTML = T('Сейчас слишком много попыток сохранить вход — сервер временно ограничил отправку писем. Ваш кабинет при этом работает на этом телефоне. Чтобы входить и с других устройств, попросите фонд выдать вход — это займёт минуту:', 'Қазір кіруді сақтау әрекеттері тым көп — сервер хат жіберуді уақытша шектеді. Кабинетіңіз осы телефонда жұмыс істеп тұр. Басқа құрылғылардан кіру үшін қордан кіру беруін сұраңыз:') + '<br><a class="btn" style="margin-top:8px;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) + '">' + T('Написать фонду в WhatsApp', 'Қорға WhatsApp-та жазу') + '</a>';
+        return; }
+      if (r.error) { b.disabled = false; er.textContent = /already|registered|exists/i.test(r.error.message) ? T('Этот e-mail уже занят. Укажите другой или войдите через «Войти» вверху сайта.', 'Бұл e-mail бос емес. Басқасын көрсетіңіз немесе жоғарыдағы «Кіру» арқылы кіріңіз.') : T('Не получилось: ', 'Болмады: ') + r.error.message; return; }
       var ok = r.data && r.data.user && r.data.user.email === em;
       d.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px"><b>' + (ok ? T('Готово! Вход сохранён.', 'Дайын! Кіру сақталды.') : T('Почти готово', 'Аз қалды')) + '</b><p class="small" style="margin:4px 0 0">' +
-        (ok ? T('Теперь на любом устройстве нажмите «Вход» внизу сайта и введите', 'Енді кез келген құрылғыда сайттың төменгі жағындағы «Кіру» батырмасын басып, енгізіңіз:') + ' <b>' + escH(em) + '</b> ' + T('и пароль.', 'және құпиясөз.')
-          : T('Фонд подтвердит ваш e-mail, после этого входите через «Вход» внизу сайта.', 'Қор e-mail-ыңызды растайды, содан кейін төмендегі «Кіру» арқылы кіріңіз.')) + '</p></div>';
+        (ok ? T('Теперь на любом устройстве нажмите «Войти» вверху сайта и введите', 'Енді кез келген құрылғыда сайттың жоғарғы жағындағы «Кіру» батырмасын басып, енгізіңіз:') + ' <b>' + escH(em) + '</b> ' + T('и пароль.', 'және құпиясөз.')
+          : T('Фонд подтвердит ваш e-mail, после этого входите через «Войти» вверху сайта.', 'Қор e-mail-ыңызды растайды, содан кейін жоғарыдағы «Кіру» арқылы кіріңіз.')) + '</p></div>';
     };
   }
   var saT; function saveSoon() { clearTimeout(saT); saT = setTimeout(saveBox, 400); }
