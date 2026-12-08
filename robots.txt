@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://elka-zhelaniy.vercel.app/sitemap.xml
