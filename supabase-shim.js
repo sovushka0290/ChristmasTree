@@ -263,6 +263,7 @@
     };
   }
   var saT; function saveSoon() { clearTimeout(saT); saT = setTimeout(saveBox, 400); }
+  (function hookLang() { var tries = 0; var t = setInterval(function () { if (window.setLang && !window.setLang.__shim) { var orig = window.setLang; window.setLang = function (l) { var r = orig.apply(this, arguments); var g = document.getElementById('gacc'); try { readyP.then(function (u) { if (u) renderAcc(u); }); } catch (_) {} saveSoon(); return r; }; window.setLang.__shim = 1; clearInterval(t); } else if (++tries > 100) clearInterval(t); }, 100); })();
   window.addEventListener('hashchange', saveSoon);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', saveSoon); else saveSoon();
   window.elkaSetLogin = async function (uid, em, pw) { var r = await sb.rpc('admin_set_login', { target: uid, em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
