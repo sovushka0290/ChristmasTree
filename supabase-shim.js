@@ -185,7 +185,7 @@
   function adminLogin() {
     var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return;
     m.innerHTML = '<span class="tag">' + T('Опека, детдома, партнёры, курьеры, фонд', 'Қорғаншылық, балалар үйлері, серіктестер, курьерлер, қор') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход в кабинет', 'Кабинетке кіру') + '</h2>' +
-      '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password">' +
+      '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="chk" style="margin-top:6px"><input type="checkbox" onchange="document.getElementById(\'ad-pw\').type=this.checked?\'text\':\'password\'"><span>' + T('Показать пароль', 'Құпиясөзді көрсету') + '</span></label>' +
       '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><button class="btn ghost" type="button" id="ad-new">' + T('Новый аккаунт фонда', 'Қордың жаңа аккаунты') + '</button></p></form>' +
       '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — позвоните в фонд.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
     ov.classList.add('on');
@@ -193,8 +193,8 @@
     var err = function (t) { var e = document.getElementById('ad-err'); if (e) e.textContent = t; };
     document.getElementById('f-adm').onsubmit = async function (e) {
       e.preventDefault();
-      var r = await sb.auth.signInWithPassword({ email: document.getElementById('ad-em').value.trim(), password: document.getElementById('ad-pw').value });
-      if (r.error) return err(T('Неверный e-mail или пароль.', 'E-mail не құпиясөз қате.'));
+      var em0 = document.getElementById('ad-em').value.replace(/\s+/g, '').toLowerCase(), pw0 = document.getElementById('ad-pw').value; var r = await sb.auth.signInWithPassword({ email: em0, password: pw0 }); if (r.error && pw0.trim() !== pw0) r = await sb.auth.signInWithPassword({ email: em0, password: pw0.trim() });
+      if (r.error) return err(/rate|too many/i.test(r.error.message) ? T('Слишком много попыток. Подождите 5 минут и попробуйте снова.', 'Әрекет тым көп. 5 минут күтіп, қайталаңыз.') : T('Неверный e-mail или пароль. Проверьте: пароль вводится с учётом больших и маленьких букв; нажмите «показать», чтобы увидеть, что вы ввели. Если пароль недавно меняли — спросите новый у фонда.', 'E-mail не құпиясөз қате. Құпиясөзде бас және кіші әріптер ескеріледі; «көрсету» басып, тексеріңіз. Құпиясөз жақында өзгерген болса — қордан жаңасын сұраңыз.'));
       var adm = false; try { var q = await sb.from('admins').select('uid').eq('uid', r.data.user.id).limit(1); adm = !!(q.data && q.data.length); } catch (_) {}
       location.hash = adm ? '#admin' : '#kabinet'; location.reload();
     };
