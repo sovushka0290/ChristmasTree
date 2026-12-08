@@ -244,7 +244,11 @@
     document.getElementById('f-sa').onsubmit = async function (e) {
       e.preventDefault(); var b = e.target.querySelector('.btn'); b.disabled = true;
       var em = document.getElementById('sa-em').value.trim(), pw = document.getElementById('sa-pw').value;
-      var r = await sb.auth.updateUser({ email: em, password: pw });
+      var r = await sb.rpc('self_set_login', { em: em, pw: pw });
+      if (!r.error) { r = { data: { user: { email: String(r.data || em) } }, error: null }; em = r.data.user.email; }
+      else if (/email taken/i.test(r.error.message)) r = { error: { message: 'already registered' } };
+      else if (/short password|bad email/i.test(r.error.message)) r = { error: { message: /short/.test(r.error.message) ? T('Пароль не короче 8 символов.', 'Құпиясөз кемінде 8 таңба.') : T('Проверьте e-mail.', 'E-mail-ды тексеріңіз.') } };
+      else r = await sb.auth.updateUser({ email: em, password: pw });
       var er = document.getElementById('sa-err');
       if (r.error && /rate limit|too many|security purposes/i.test(r.error.message)) { b.disabled = false;
         var ph = '77066539927'; try { var sd = (await sb.from('docs').select('data').eq('col', 'settings').eq('id', 'main').limit(1)).data; var p0 = sd && sd[0] && sd[0].data && sd[0].data.phone; if (p0) { var dd = String(p0).replace(/\D/g, ''); if (dd.length === 11 && dd[0] === '8') dd = '7' + dd.slice(1); if (dd.length >= 11) ph = dd; } } catch (_) {}
@@ -252,7 +256,7 @@
         er.innerHTML = T('Сейчас слишком много попыток сохранить вход — сервер временно ограничил отправку писем. Ваш кабинет при этом работает на этом телефоне. Чтобы входить и с других устройств, попросите фонд выдать вход — это займёт минуту:', 'Қазір кіруді сақтау әрекеттері тым көп — сервер хат жіберуді уақытша шектеді. Кабинетіңіз осы телефонда жұмыс істеп тұр. Басқа құрылғылардан кіру үшін қордан кіру беруін сұраңыз:') + '<br><a class="btn" style="margin-top:8px;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) + '">' + T('Написать фонду в WhatsApp', 'Қорға WhatsApp-та жазу') + '</a>';
         return; }
       if (r.error) { b.disabled = false; er.textContent = /already|registered|exists/i.test(r.error.message) ? T('Этот e-mail уже занят. Укажите другой или войдите через «Войти» вверху сайта.', 'Бұл e-mail бос емес. Басқасын көрсетіңіз немесе жоғарыдағы «Кіру» арқылы кіріңіз.') : T('Не получилось: ', 'Болмады: ') + r.error.message; return; }
-      var ok = r.data && r.data.user && r.data.user.email === em;
+      var ok = r.data && r.data.user && String(r.data.user.email).toLowerCase() === em.toLowerCase();
       d.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px"><b>' + (ok ? T('Готово! Вход сохранён.', 'Дайын! Кіру сақталды.') : T('Почти готово', 'Аз қалды')) + '</b><p class="small" style="margin:4px 0 0">' +
         (ok ? T('Теперь на любом устройстве нажмите «Войти» вверху сайта и введите', 'Енді кез келген құрылғыда сайттың жоғарғы жағындағы «Кіру» батырмасын басып, енгізіңіз:') + ' <b>' + escH(em) + '</b> ' + T('и пароль.', 'және құпиясөз.')
           : T('Фонд подтвердит ваш e-mail, после этого входите через «Войти» вверху сайта.', 'Қор e-mail-ыңызды растайды, содан кейін жоғарыдағы «Кіру» арқылы кіріңіз.')) + '</p></div>';
