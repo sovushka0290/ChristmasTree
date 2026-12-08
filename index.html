@@ -405,6 +405,12 @@ body:has(.ov.on) #tirek{display:none}
     <div class="ot-grid" id="cogrid" hidden></div>
   </div>
 </section>
+<section class="band" id="infopartnery" hidden><div class="wrap">
+  <h2 style="font-size:clamp(26px,3.4vw,38px)">Информационные партнёры</h2>
+  <p class="muted">СМИ, блогеры и городские паблики, которые рассказывают об акции. Спасибо, что помогаете о ней узнать!</p>
+  <div class="pgrid" id="smigrid-home"></div>
+  <p class="row" style="margin-top:14px"><a class="btn ghost" href="#info-partner">Стать информационным партнёром</a></p>
+</div></section>
 
 
 <!-- ===================== HOW ===================== -->
@@ -1275,8 +1281,9 @@ function showMediaP(id){const p=media.find(x=>x.id===id);if(!p)return;const src=
   <p class="row" style="justify-content:center">${ig?`<a class="btn ig-btn" href="${esc(ig)}" target="_blank" rel="noopener">Instagram ${esc(h)}</a>`:''}${lk?`<a class="btn ghost" href="${esc(lk)}" target="_blank" rel="noopener">${esc(lkName)}</a>`:''}</p>
   ${ph?`<p class="row" style="justify-content:center"><a class="cc-b cc-wa" href="https://wa.me/${ph}" target="_blank" rel="noopener">WhatsApp</a><a class="cc-b" href="tel:+${ph}">${T_('Позвонить')}</a></p>`:''}
   <p class="row" style="justify-content:center"><button class="btn ghost" data-close>${T_('Закрыть')}</button></p></div>`)}
-function renderMedia(){const g=$('#smigrid');if(!g)return;if(!g.dataset.on){g.dataset.on=1;const go=e=>{const c=e.target.closest('[data-minfo]');if(!c)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();showMediaP(c.dataset.minfo)};g.addEventListener('click',go);g.addEventListener('keydown',go)}const v=media.filter(x=>!x.hidden);
-  g.innerHTML=v.length?v.map(p=>{const src=logoOf(p),inner=`<div class="lg">${src?`<img src="${esc(src)}" alt="">`:`<b>${esc((p.name||'?')[0])}</b>`}</div><div class="nm" data-nt>${esc(p.name)}</div><div class="kd">${esc(p.mtype||'')}</div>`;return `<div class="pc" role="button" tabindex="0" data-minfo="${esc(p.id)}" aria-label="${esc(p.name)}: подробнее">${inner}<span class="pc-more" data-nt>Подробнее</span></div>`}).join(''):'<div class="empty">Скоро здесь появятся информационные партнёры.</div>';
+function renderMedia(){const v=media.filter(x=>!x.hidden);const hs=$('#infopartnery');if(hs)hs.hidden=!v.length;
+  ['#smigrid','#smigrid-home'].forEach(sel=>{const g=$(sel);if(!g)return;if(!g.dataset.on){g.dataset.on=1;const go=e=>{const c=e.target.closest('[data-minfo]');if(!c)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();showMediaP(c.dataset.minfo)};g.addEventListener('click',go);g.addEventListener('keydown',go)}
+  g.innerHTML=v.length?v.map(p=>{const src=logoOf(p),inner=`<div class="lg">${src?`<img src="${esc(src)}" alt="">`:`<b>${esc((p.name||'?')[0])}</b>`}</div><div class="nm" data-nt>${esc(p.name)}</div><div class="kd">${esc(p.mtype||'')}</div>`;return `<div class="pc" role="button" tabindex="0" data-minfo="${esc(p.id)}" aria-label="${esc(p.name)}: подробнее">${inner}<span class="pc-more" data-nt>Подробнее</span></div>`}).join(''):'<div class="empty">Скоро здесь появятся информационные партнёры.</div>'})
 }
 
 function renderIP(){const box=$('#ipbox');if(!box)return;
@@ -2084,7 +2091,7 @@ function renderTransp(){const f=$('#tr-funnel');if(!f)return;const W=wishes,N=W.
 function renderAll(force){
   wishes.sort((a,b)=>(+a.no||0)-(+b.no||0));
   const RR=myRoles(),cl=$('#cab-link');cl.textContent=RR.length?'Мой кабинет':'Войти';cl.setAttribute('href','#kabinet');
-  if(!view){renderHome();renderTransp()}
+  if(!view){renderHome();renderTransp();renderMedia()}
   setTimeout(placeRoleTabs,0);
   TIREK.mount();TIREK.refresh();setTimeout(NOTIFY.check,0);const tk=$('#tirek');if(tk)tk.hidden=view==='admin';
   if(view==='kabinet'&&(force||!held('#kabbox')))renderKab();if(view==='opeka'&&(force||!held('#orgbox')))renderOrg();if(view==='partneram'&&(force||!held('#partbox')))renderPartneram();if(view==='admin'&&(force||!held('#wpmain')))renderAdmin();if(view==='kak')renderPartners();if(view==='soorg')renderSoorg();
