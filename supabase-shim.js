@@ -184,11 +184,16 @@
   /* ---------- вход администратора по e-mail и паролю ---------- */
   function adminLogin() {
     var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return;
-    m.innerHTML = '<span class="tag">' + T('Опека, детдома, партнёры, курьеры, фонд', 'Қорғаншылық, балалар үйлері, серіктестер, курьерлер, қор') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход в кабинет', 'Кабинетке кіру') + '</h2>' +
+    m.innerHTML = '<span class="tag">' + T('Единый вход для всех', 'Барлығына ортақ кіру') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Вход в личный кабинет', 'Жеке кабинетке кіру') + '</h2>' +
+      '<p class="small" style="margin:4px 0 6px">' + T('Дарители, бизнес-партнёры, опека и детдома, СМИ, курьеры-волонтёры, организаторы и фонд — все входят здесь.', 'Сыйлық берушілер, бизнес-серіктестер, қорғаншылық пен балалар үйлері, БАҚ, курьер-еріктілер, ұйымдастырушылар және қор — бәрі осында кіреді.') + '</p>' +
+      '<ul class="small" style="margin:0 0 8px;padding-left:18px"><li>' + T('<b>Регистрировались сами</b> и сохранили вход — введите свой e-mail и пароль.', '<b>Өзіңіз тіркелдіңіз</b> және кіруді сақтадыңыз — e-mail мен құпиясөзіңізді енгізіңіз.') + '</li><li>' + T('<b>Фонд выдал вам логин и пароль</b> — введите их.', '<b>Қор сізге логин мен құпиясөз берді</b> — соларды енгізіңіз.') + '</li></ul>' +
       '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="chk" style="margin-top:6px"><input type="checkbox" onchange="document.getElementById(\'ad-pw\').type=this.checked?\'text\':\'password\'"><span>' + T('Показать пароль', 'Құпиясөзді көрсету') + '</span></label>' +
-      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><button class="btn ghost" type="button" id="ad-new">' + T('Новый аккаунт фонда', 'Қордың жаңа аккаунты') + '</button></p></form>' +
+      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button></p></form>' +
+      '<div class="box" style="margin:12px 0 0;padding:12px 14px;background:var(--soft)"><b>' + T('Впервые здесь?', 'Мұнда алғаш рет пе?') + '</b><br><span class="small">' + T('Выберите, кто вы, и пройдите короткую регистрацию.', 'Кім екеніңізді таңдап, қысқа тіркеуден өтіңіз.') + '</span><p class="row" style="margin:8px 0 0"><a class="btn gold" href="#kabinet" id="ad-reg">' + T('Зарегистрироваться', 'Тіркелу') + '</a></p></div>' +
+      '<p class="small" style="margin-top:10px"><a href="#" id="ad-new" style="color:var(--mute)">' + T('Создать аккаунт фонда', 'Қордың аккаунтын жасау') + '</a></p>' +
       '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — позвоните в фонд.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
     ov.classList.add('on');
+    var rg = document.getElementById('ad-reg'); if (rg) rg.onclick = function () { ov.classList.remove('on'); };
     sb.auth.getUser().then(function (r) { var u = r.data.user; var c = document.getElementById('ad-id'); if (c && u) c.textContent = u.id; });
     var err = function (t) { var e = document.getElementById('ad-err'); if (e) e.textContent = t; };
     document.getElementById('f-adm').onsubmit = async function (e) {
@@ -198,7 +203,7 @@
       var adm = false; try { var q = await sb.from('admins').select('uid').eq('uid', r.data.user.id).limit(1); adm = !!(q.data && q.data.length); } catch (_) {}
       location.hash = adm ? '#admin' : '#kabinet'; location.reload();
     };
-    document.getElementById('ad-new').onclick = async function () {
+    document.getElementById('ad-new').onclick = async function (ev) { if (ev) ev.preventDefault();
       var em = document.getElementById('ad-em').value.trim(), pw = document.getElementById('ad-pw').value;
       if (!em || pw.length < 8) return err(T('Введите e-mail и пароль не короче 8 символов.', 'E-mail мен кемінде 8 таңбалы құпиясөз енгізіңіз.'));
       var u = (await sb.auth.getUser()).data.user;
@@ -230,7 +235,7 @@
     if (!(await hasCab(u))) {
       if (document.getElementById('save-acc')) return;
       var dl = document.createElement('div'); dl.id = 'save-acc'; dl.className = 'narrow'; dl.setAttribute('data-nt', '');
-      dl.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><b>' + T('Уже зарегистрированы или фонд выдал вам логин и пароль?', 'Тіркелдіңіз бе немесе қор сізге логин мен құпиясөз берді ме?') + '</b><br><span class="small muted">' + T('Войдите — откроется ваш кабинет.', 'Кіріңіз — кабинетіңіз ашылады.') + '</span></div><button class="btn" type="button" id="sa-login">' + T('Войти', 'Кіру') + '</button></div>';
+      dl.innerHTML = '<div class="box" style="border:2px solid #2a9d8f;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><b>' + T('Уже есть аккаунт? Войдите', 'Аккаунтыңыз бар ма? Кіріңіз') + '</b><br><span class="small muted">' + T('Для всех: дарители, бизнес-партнёры, опека и детдома, СМИ, курьеры, организаторы. Если вы регистрировались и сохранили вход или фонд выдал вам логин и пароль.', 'Барлығына: сыйлық берушілер, бизнес-серіктестер, қорғаншылық пен балалар үйлері, БАҚ, курьерлер, ұйымдастырушылар. Тіркеліп, кіруді сақтасаңыз немесе қор логин мен құпиясөз берсе.') + '</span></div><button class="btn" type="button" id="sa-login">' + T('Войти', 'Кіру') + '</button></div>';
       sec.insertBefore(dl, sec.firstChild);
       document.getElementById('sa-login').onclick = function () { adminLogin(); };
       return;

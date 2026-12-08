@@ -2113,7 +2113,7 @@ function renderTransp(){const f=$('#tr-funnel');if(!f)return;const W=wishes,N=W.
   $('#tr-log').innerHTML=ev.length?ev.slice(0,8).map(([t,k,w])=>`<div class="tr-e tr-${k}"><span class="tr-t">${when(t)}</span><span>${L2('Письмо','Хат')} №${esc(w.no||'')} · ${esc(String(w.name||'').split(/\s+/)[0])}${w.age?', '+(LANG==='kz'?w.age+' жас':ageS(w.age)):''}: <b>${lab(k,w)}</b></span></div>`).join(''):`<p class="muted">${L2('Скоро здесь появятся первые открытые конверты.','Мұнда жақында алғашқы ашылған конверттер пайда болады.')}</p>`}
 function renderAll(force){
   wishes.sort((a,b)=>(+a.no||0)-(+b.no||0));
-  const RR=myRoles(),cl=$('#cab-link');cl.textContent=RR.length?'Мой кабинет':'Войти';cl.setAttribute('href','#kabinet');
+  const RR=myRoles(),cl=$('#cab-link');cl.textContent=RR.length?'Мой кабинет':'Войти';cl.setAttribute('href','#kabinet');cl.onclick=e=>{if(!admin&&!myRoles().length&&window.elkaAdminLogin){e.preventDefault();window.elkaAdminLogin()}};
   if(!view){renderHome();renderTransp();renderMedia()}
   setTimeout(placeRoleTabs,0);
   TIREK.mount();TIREK.refresh();setTimeout(NOTIFY.check,0);const tk=$('#tirek');if(tk)tk.hidden=view==='admin';
