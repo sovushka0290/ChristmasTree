@@ -455,7 +455,6 @@ body:has(.ov.on) #tirek{display:none}
   <div class="wrap">
     <h2 style="font-size:clamp(26px,3.4vw,38px)">Организаторы</h2>
     <div class="ot-main"><span class="lgw"><img src="kogam.png" alt="Қоғам тірегі"></span><div style="flex:1;min-width:220px"><span class="ot-role" id="main-role">Организатор и оператор проекта</span><h3>Общественный фонд «Қоғам тірегі»</h3><p>Проводит акцию от начала до конца: проверяет организации и детей, принимает подарки у партнёров, доставляет их детям и следит за вручением.</p><p id="main-link" style="margin-top:6px" hidden></p></div></div>
-    <div class="ot-ak"><img src="akimat.png" alt="Акимат города Актобе"><div><span class="ot-role">Поддержка акции</span><h4>Акимат города Актобе</h4></div></div>
     <div class="ot-grid" id="cogrid" hidden></div>
   </div>
 </section>
@@ -1343,7 +1342,7 @@ function fullReportHTML(){const W=wishes,N=W.length,st=w=>w.status||'free',pct=(
   <div class="pg rp">${head('Участники',3)}
   <h2>Бизнес-партнёры и спонсоры</h2>${biz.length?`<table><tr><th>Компания</th><th>Роль</th><th>Сами открыли писем</th><th>По QR пришло</th><th>Открыли по QR</th><th>Принято подарков</th></tr>${biz.map(p=>{const q=qrStats(p);return `<tr><td style="display:flex;align-items:center;gap:8px">${logoOf(p)?`<img src="${esc(logoOf(p))}" alt="" style="width:34px;height:34px;object-fit:contain">`:''}<b>${esc(p.name)}</b></td><td>${p.kind==='sponsor'?'Спонсор':'Партнёр · пункт приёма ✓'}</td><td>${q.self}</td><td>${q.uniq}</td><td>${q.envs}</td><td>${q.gifts}</td></tr>`}).join('')}</table>`:'<p>Пока нет.</p>'}
   <h2>Пункты приёма подарков</h2><div class="rpts">${ptL.map(({p,acc,qr})=>`<div class="rpt">${logoOf(p)?logo(logoOf(p)):`<span class="rini">${esc((p.name||'?')[0])}</span>`}<div><b>${esc(p.name)}</b><span>${esc(p.addr||'')}</span><span>Принято подарков: <b>${acc}</b> · по QR пришло: <b>${qr}</b></span></div></div>`).join('')||'<p>—</p>'}</div>
-  <h2>Организаторы</h2><div class="rlogos"><div>${logo('kogam.png')}<span>ОФ «Қоғам тірегі»<br><small>${esc(settings.mainRole||'Главный организатор и оператор')}</small></span></div><div>${logo('akimat.png')}<span>Акимат города Актобе<br><small>Поддержка акции</small></span></div>${vc.map(x=>`<div>${logo(logoOf(x),true)}<span>${esc(x.name)}<br><small>${esc(x.role||'Соорганизатор')}</small></span></div>`).join('')}</div>
+  <h2>Организаторы</h2><div class="rlogos"><div>${logo('kogam.png')}<span>ОФ «Қоғам тірегі»<br><small>${esc(settings.mainRole||'Главный организатор и оператор')}</small></span></div>${vc.map(x=>`<div>${logo(logoOf(x),true)}<span>${esc(x.name)}<br><small>${esc(x.role||'Соорганизатор')}</small></span></div>`).join('')}</div>
   ${md.length?`<h2>Информационные партнёры</h2><div class="rlogos">${md.map(x=>`<div>${logoOf(x)?logo(logoOf(x)):''}<span>${esc(x.name)}<br><small>${esc(x.mtype||'')}</small></span></div>`).join('')}</div>`:''}
   <h2>Прозрачность</h2><ul class="rins"><li>Детей добавляют только проверенные фондом организации.</li><li>Путь каждого подарка виден на сайте: открыт → принят → передан организации → вручён.</li><li>Деньги через сайт не проходят: дарители покупают подарки сами.</li><li>Фамилии, фото и адреса детей не публикуются; в отчёте только общие цифры.</li></ul>${foot}</div>`}
 
