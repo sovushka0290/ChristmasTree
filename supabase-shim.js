@@ -181,6 +181,51 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
 
+  /* ---------- сброс и смена пароля / e-mail ---------- */
+  function modalOpen(html) { var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return null; m.innerHTML = html; ov.classList.add('on'); return m; }
+  var EMRE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  function forgotForm(em) {
+    var m = modalOpen('<span class="tag">' + T('Восстановление пароля', 'Құпиясөзді қалпына келтіру') + '</span><h2 style="font-size:22px;margin-top:12px">' + T('Забыли пароль?', 'Құпиясөзді ұмыттыңыз ба?') + '</h2><p class="small">' + T('Введите e-mail от кабинета. Мы пришлём письмо со ссылкой — откройте его и задайте новый пароль.', 'Кабинеттің e-mail-ын енгізіңіз. Сілтемесі бар хат жібереміз — оны ашып, жаңа құпиясөз қойыңыз.') + '</p><form id="f-fg"><label for="fg-em">E-mail</label><input id="fg-em" type="email" required autocapitalize="off" value="' + escH(em || '') + '"><p class="err" id="fg-err"></p><p class="row"><button class="btn" type="submit">' + T('Прислать ссылку', 'Сілтеме жіберу') + '</button><a href="#" id="fg-back" class="small" style="align-self:center">' + T('Назад ко входу', 'Кіруге оралу') + '</a></p></form>');
+    if (!m) return;
+    document.getElementById('fg-back').onclick = function (e) { e.preventDefault(); adminLogin(); };
+    document.getElementById('f-fg').onsubmit = async function (e) {
+      e.preventDefault(); var b = e.target.querySelector('.btn'); b.disabled = true;
+      var v = document.getElementById('fg-em').value.replace(/\s+/g, '').toLowerCase(), er = document.getElementById('fg-err');
+      if (!EMRE.test(v)) { er.textContent = T('Проверьте e-mail.', 'E-mail-ды тексеріңіз.'); b.disabled = false; return; }
+      var r = await sb.auth.resetPasswordForEmail(v, { redirectTo: location.origin + '/' });
+      if (r.error) { er.textContent = /rate|seconds/i.test(r.error.message) ? T('Письмо уже отправлялось. Подождите минуту и попробуйте снова.', 'Хат жіберілген. Бір минут күтіп, қайталаңыз.') : T('Не получилось отправить письмо. Позвоните в фонд.', 'Хат жіберілмеді. Қорға хабарласыңыз.'); b.disabled = false; return; }
+      e.target.outerHTML = '<div class="thanks" style="text-align:left">' + T('Если такой e-mail есть, письмо уже в пути. Проверьте почту, в том числе папку «Спам», и откройте ссылку из письма на этом же телефоне.', 'Мұндай e-mail болса, хат жолда. Поштаны, «Спам» қалтасын да тексеріп, хаттағы сілтемені осы телефонда ашыңыз.') + '</div>';
+    };
+  }
+  function newPwForm(title) {
+    var m = modalOpen('<span class="tag">' + T('Новый пароль', 'Жаңа құпиясөз') + '</span><h2 style="font-size:22px;margin-top:12px">' + (title || T('Задайте новый пароль', 'Жаңа құпиясөз қойыңыз')) + '</h2><form id="f-np"><label for="np-pw">' + T('Новый пароль (не меньше 8 символов)', 'Жаңа құпиясөз (кемінде 8 таңба)') + '</label><input id="np-pw" type="text" minlength="8" required autocomplete="new-password" autocapitalize="off"><p class="err" id="np-err"></p><p class="row"><button class="btn" type="submit">' + T('Сохранить пароль', 'Құпиясөзді сақтау') + '</button></p></form>');
+    if (!m) return;
+    document.getElementById('f-np').onsubmit = async function (e) {
+      e.preventDefault(); var b = e.target.querySelector('.btn'); b.disabled = true; var pw = document.getElementById('np-pw').value;
+      var r = await sb.auth.updateUser({ password: pw });
+      if (r.error) { document.getElementById('np-err').textContent = /different|same/i.test(r.error.message) ? T('Этот пароль уже стоит. Придумайте другой.', 'Бұл құпиясөз қазірдің өзінде тұр. Басқасын ойлаңыз.') : T('Не получилось: ', 'Болмады: ') + r.error.message; b.disabled = false; return; }
+      e.target.outerHTML = '<div class="thanks" style="text-align:left">' + T('Пароль сохранён. Теперь входите с ним.', 'Құпиясөз сақталды. Енді осымен кіріңіз.') + '</div><p class="row"><a class="btn" href="#kabinet" onclick="location.hash=\'#kabinet\';location.reload()">' + T('В кабинет', 'Кабинетке') + '</a></p>';
+    };
+  }
+  function newEmailForm(cur) {
+    var m = modalOpen('<span class="tag">E-mail</span><h2 style="font-size:22px;margin-top:12px">' + T('Сменить e-mail', 'E-mail ауыстыру') + '</h2><p class="small">' + T('Сейчас: ', 'Қазір: ') + '<b>' + escH(cur || '') + '</b></p><form id="f-ne"><label for="ne-em">' + T('Новый e-mail', 'Жаңа e-mail') + '</label><input id="ne-em" type="email" required autocapitalize="off"><p class="err" id="ne-err"></p><p class="row"><button class="btn" type="submit">' + T('Сохранить', 'Сақтау') + '</button></p></form>');
+    if (!m) return;
+    document.getElementById('f-ne').onsubmit = async function (e) {
+      e.preventDefault(); var b = e.target.querySelector('.btn'); b.disabled = true; var v = document.getElementById('ne-em').value.replace(/\s+/g, '').toLowerCase(), er = document.getElementById('ne-err');
+      if (!EMRE.test(v)) { er.textContent = T('Проверьте e-mail.', 'E-mail-ды тексеріңіз.'); b.disabled = false; return; }
+      var r = await sb.rpc('self_change_email', { em: v });
+      if (r.error) { er.textContent = /taken/.test(r.error.message) ? T('Этот e-mail уже занят другим кабинетом.', 'Бұл e-mail басқа кабинетке тіркелген.') : T('Не получилось: ', 'Болмады: ') + r.error.message; b.disabled = false; return; }
+      window.elkaEmail = v; document.querySelectorAll('[data-acc-em]').forEach(function (x) { x.textContent = ' как ' + v; });
+      e.target.outerHTML = '<div class="thanks" style="text-align:left">' + T('Готово. Теперь входите с e-mail ', 'Дайын. Енді мына e-mail-мен кіріңіз: ') + '<b>' + escH(v) + '</b>' + T(' и прежним паролем.', ' (құпиясөз сол).') + '</div>';
+    };
+  }
+  window.elkaChangePw = function () { newPwForm(T('Сменить пароль', 'Құпиясөзді ауыстыру')); };
+  window.elkaChangeEmail = function () { newEmailForm(window.elkaEmail || ''); };
+  window.elkaForgot = forgotForm;
+  var recov = /type=recovery/.test(location.hash);
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') { recov = false; setTimeout(function () { newPwForm(); }, 300); } });
+  if (recov) readyP.then(function () { if (recov) setTimeout(function () { newPwForm(); }, 900); });
+
   /* ---------- вход администратора по e-mail и паролю ---------- */
   function adminLogin() {
     var ov = document.getElementById('ov'), m = document.getElementById('modal'); if (!ov || !m) return;
@@ -188,10 +233,10 @@
       '<p class="small" style="margin:4px 0 6px">' + T('Дарители, бизнес-партнёры, опека и детдома, СМИ, курьеры-волонтёры, организаторы и фонд — все входят здесь.', 'Сыйлық берушілер, бизнес-серіктестер, қорғаншылық пен балалар үйлері, БАҚ, курьер-еріктілер, ұйымдастырушылар және қор — бәрі осында кіреді.') + '</p>' +
       '<ul class="small" style="margin:0 0 8px;padding-left:18px"><li>' + T('<b>Регистрировались сами</b> и сохранили вход — введите свой e-mail и пароль.', '<b>Өзіңіз тіркелдіңіз</b> және кіруді сақтадыңыз — e-mail мен құпиясөзіңізді енгізіңіз.') + '</li><li>' + T('<b>Фонд выдал вам логин и пароль</b> — введите их.', '<b>Қор сізге логин мен құпиясөз берді</b> — соларды енгізіңіз.') + '</li></ul>' +
       '<form id="f-adm"><label for="ad-em">E-mail</label><input id="ad-em" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><label for="ad-pw">' + T('Пароль (не меньше 8 символов)', 'Құпиясөз (кемінде 8 таңба)') + '</label><input id="ad-pw" type="password" minlength="8" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="chk" style="margin-top:6px"><input type="checkbox" onchange="document.getElementById(\'ad-pw\').type=this.checked?\'text\':\'password\'"><span>' + T('Показать пароль', 'Құпиясөзді көрсету') + '</span></label>' +
-      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button></p></form>' +
+      '<p class="err" id="ad-err"></p><p class="row"><button class="btn" type="submit">' + T('Войти', 'Кіру') + '</button><a href="#" id="ad-forgot" class="small" style="align-self:center">' + T('Забыли пароль?', 'Құпиясөзді ұмыттыңыз ба?') + '</a></p></form>' +
       '<div class="box" style="margin:12px 0 0;padding:12px 14px;background:var(--soft)"><b>' + T('Впервые здесь?', 'Мұнда алғаш рет пе?') + '</b><br><span class="small">' + T('Выберите, кто вы, и пройдите короткую регистрацию.', 'Кім екеніңізді таңдап, қысқа тіркеуден өтіңіз.') + '</span><p class="row" style="margin:8px 0 0"><a class="btn gold" href="#kabinet" id="ad-reg">' + T('Зарегистрироваться', 'Тіркелу') + '</a></p></div>' +
       '<p class="small" style="margin-top:10px"><a href="#" id="ad-new" style="color:var(--mute)">' + T('Создать аккаунт фонда', 'Қордың аккаунтын жасау') + '</a></p>' +
-      '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — позвоните в фонд.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
+      '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — нажмите «Забыли пароль?», и на e-mail придёт ссылка для нового пароля.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
     ov.classList.add('on');
     var rg = document.getElementById('ad-reg'); if (rg) rg.onclick = async function (e) {
       var cu = (await sb.auth.getUser()).data.user;
@@ -206,6 +251,7 @@
       var adm = false; try { var q = await sb.from('admins').select('uid').eq('uid', r.data.user.id).limit(1); adm = !!(q.data && q.data.length); } catch (_) {}
       location.hash = adm ? '#admin' : '#kabinet'; location.reload();
     };
+    document.getElementById('ad-forgot').onclick = function (ev) { ev.preventDefault(); forgotForm(document.getElementById('ad-em').value.trim()); };
     document.getElementById('ad-new').onclick = async function (ev) { if (ev) ev.preventDefault();
       var em = document.getElementById('ad-em').value.trim(), pw = document.getElementById('ad-pw').value;
       if (!em || pw.length < 8) return err(T('Введите e-mail и пароль не короче 8 символов.', 'E-mail мен кемінде 8 таңбалы құпиясөз енгізіңіз.'));
@@ -230,10 +276,12 @@
     var sec = document.getElementById('v-' + v); if (!sec) return;
     if (!u.is_anonymous) {
       var d0 = document.createElement('div'); d0.id = 'save-acc'; d0.className = 'narrow'; d0.setAttribute('data-nt', '');
-      d0.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + T('Вы вошли как', 'Сіз кірдіңіз:') + ' <b>' + escH(u.email) + '</b></p><p class="row" style="margin:0 0 14px"><button type="button" class="btn ghost" id="sa-out" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Выйти', 'Шығу') + '</button><button type="button" class="btn ghost" id="sa-sw" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Войти в другой аккаунт', 'Басқа аккаунтқа кіру') + '</button></p>';
+      d0.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + T('Вы вошли как', 'Сіз кірдіңіз:') + ' <b>' + escH(u.email) + '</b></p><p class="row" style="margin:0 0 14px"><button type="button" class="btn ghost" id="sa-out" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Выйти', 'Шығу') + '</button><button type="button" class="btn ghost" id="sa-sw" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Войти в другой аккаунт', 'Басқа аккаунтқа кіру') + '</button><button type="button" class="btn ghost" id="sa-pw" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Сменить пароль', 'Құпиясөзді ауыстыру') + '</button><button type="button" class="btn ghost" id="sa-em" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Сменить e-mail', 'E-mail ауыстыру') + '</button></p>';
       sec.insertBefore(d0, sec.firstChild);
       document.getElementById('sa-out').onclick = function (e) { e.preventDefault(); logout(); };
       document.getElementById('sa-sw').onclick = function (e) { e.preventDefault(); window.elkaSwitchAccount(); };
+      document.getElementById('sa-pw').onclick = function (e) { e.preventDefault(); window.elkaChangePw(); };
+      document.getElementById('sa-em').onclick = function (e) { e.preventDefault(); window.elkaChangeEmail(); };
       return;
     }
     if (!(await hasCab(u))) {
