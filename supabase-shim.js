@@ -193,7 +193,10 @@
       '<p class="small" style="margin-top:10px"><a href="#" id="ad-new" style="color:var(--mute)">' + T('Создать аккаунт фонда', 'Қордың аккаунтын жасау') + '</a></p>' +
       '<p class="small muted" style="margin-top:10px">' + T('Войдите с e-mail и паролем, которые вы задали в своём кабинете. Нет пароля? Откройте кабинет на том устройстве, где регистрировались, и задайте его там. Забыли пароль — позвоните в фонд.', 'Кабинетте берген e-mail мен құпиясөзбен кіріңіз. Құпиясөз жоқ па? Тіркелген құрылғыда кабинетті ашып, сонда құпиясөз қойыңыз. Құпиясөзді ұмытсаңыз — қорға хабарласыңыз.') + '</p><p class="small muted">ID: <code id="ad-id" style="font-size:11px;word-break:break-all"></code></p><p><button class="btn ghost" data-close>' + T('Закрыть', 'Жабу') + '</button></p>';
     ov.classList.add('on');
-    var rg = document.getElementById('ad-reg'); if (rg) rg.onclick = function () { ov.classList.remove('on'); };
+    var rg = document.getElementById('ad-reg'); if (rg) rg.onclick = async function (e) {
+      var cu = (await sb.auth.getUser()).data.user;
+      if (cu && !cu.is_anonymous) { e.preventDefault(); if (!confirm(T('Вы сейчас в другом аккаунте. Выйти из него и зарегистрироваться заново?', 'Сіз қазір басқа аккаунттасыз. Одан шығып, қайта тіркелесіз бе?'))) return; await window.elkaNewAccount('#kabinet'); return; }
+      ov.classList.remove('on'); };
     sb.auth.getUser().then(function (r) { var u = r.data.user; var c = document.getElementById('ad-id'); if (c && u) c.textContent = u.id; });
     var err = function (t) { var e = document.getElementById('ad-err'); if (e) e.textContent = t; };
     document.getElementById('f-adm').onsubmit = async function (e) {
@@ -273,6 +276,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', saveSoon); else saveSoon();
   window.elkaSetLogin = async function (uid, em, pw) { var r = await sb.rpc('admin_set_login', { target: uid, em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
   window.elkaCreateLogin = async function (em, pw) { var r = await sb.rpc('admin_create_login', { em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
+  window.elkaNewAccount = async function (hash) { try { await sb.auth.signOut(); } catch (_) {} location.hash = hash || ''; location.reload(); };
   window.elkaAdminLogin = adminLogin;
   function footLink() {
     var w = document.querySelector('#foot .wrap'); if (!w || document.getElementById('adm-link')) return;
