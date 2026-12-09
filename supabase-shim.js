@@ -230,9 +230,10 @@
     var sec = document.getElementById('v-' + v); if (!sec) return;
     if (!u.is_anonymous) {
       var d0 = document.createElement('div'); d0.id = 'save-acc'; d0.className = 'narrow'; d0.setAttribute('data-nt', '');
-      d0.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + T('Вы вошли как', 'Сіз кірдіңіз:') + ' <b>' + escH(u.email) + '</b> · <a href="#" id="sa-out">' + T('Выйти', 'Шығу') + '</a></p>';
+      d0.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + T('Вы вошли как', 'Сіз кірдіңіз:') + ' <b>' + escH(u.email) + '</b></p><p class="row" style="margin:0 0 14px"><button type="button" class="btn ghost" id="sa-out" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Выйти', 'Шығу') + '</button><button type="button" class="btn ghost" id="sa-sw" style="min-height:38px;padding:6px 14px;font-size:14px">' + T('Войти в другой аккаунт', 'Басқа аккаунтқа кіру') + '</button></p>';
       sec.insertBefore(d0, sec.firstChild);
       document.getElementById('sa-out').onclick = function (e) { e.preventDefault(); logout(); };
+      document.getElementById('sa-sw').onclick = function (e) { e.preventDefault(); window.elkaSwitchAccount(); };
       return;
     }
     if (!(await hasCab(u))) {
@@ -276,6 +277,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', saveSoon); else saveSoon();
   window.elkaSetLogin = async function (uid, em, pw) { var r = await sb.rpc('admin_set_login', { target: uid, em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
   window.elkaCreateLogin = async function (em, pw) { var r = await sb.rpc('admin_create_login', { em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
+  window.elkaLogout = logout;
+  window.elkaSwitchAccount = async function () { try { sessionStorage.setItem('elka-open-login', '1'); } catch (_) {} try { await sb.auth.signOut(); } catch (_) {} location.hash = ''; location.reload(); };
+  readyP.then(function (u) { if (u && !u.is_anonymous) window.elkaEmail = u.email || ''; document.querySelectorAll('[data-acc-em]').forEach(function (x) { if (window.elkaEmail) x.textContent = ' как ' + window.elkaEmail; }); }).catch(function () {});
+  try { if (sessionStorage.getItem('elka-open-login')) { sessionStorage.removeItem('elka-open-login'); setTimeout(function () { adminLogin(); }, 900); } } catch (_) {}
   window.elkaNewAccount = async function (hash) { try { await sb.auth.signOut(); } catch (_) {} location.hash = hash || ''; location.reload(); };
   window.elkaAdminLogin = adminLogin;
   function footLink() {
