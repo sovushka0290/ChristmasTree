@@ -276,6 +276,7 @@
   window.addEventListener('hashchange', saveSoon);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', saveSoon); else saveSoon();
   window.elkaSetLogin = async function (uid, em, pw) { var r = await sb.rpc('admin_set_login', { target: uid, em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
+  window.elkaFindLogin = async function (em) { var r = await sb.rpc('admin_find_login', { em: em }); if (r.error) throw new Error(r.error.message); return r.data; };
   window.elkaCreateLogin = async function (em, pw) { var r = await sb.rpc('admin_create_login', { em: em, pw: pw }); if (r.error) throw new Error(r.error.message); return r.data; };
   window.elkaLogout = logout;
   window.elkaSwitchAccount = async function () { try { sessionStorage.setItem('elka-open-login', '1'); } catch (_) {} try { await sb.auth.signOut(); } catch (_) {} location.hash = ''; location.reload(); };
