@@ -83,6 +83,7 @@ header.top{background:#fff;color:#121a1a;border-bottom:1px solid #e4eeee;positio
     <nav class="tabs" id="mnav" aria-label="Меню"><a href="#elka"><b>Ёлка</b><small>Письма детей</small></a><a href="#kak"><b>Как это работает</b><small>Четыре шага</small></a><a href="#partneram"><b>Партнёрам</b><small>Бизнесу и спонсорам</small></a><a href="#ob-organizatorah"><b>Организаторы</b><small>Кто проводит акцию</small></a><a href="#smi"><b>Для СМИ</b><small>Цифры и пресс-релизы</small></a></nav><div class="lang" role="group" aria-label="Тіл / Язык" data-nt><button data-l="kz" type="button">ҚАЗ</button><button data-l="ru" type="button">РУС</button></div><a href="#kabinet" class="btn cab" id="cab-link">Войти</a><button class="burger" type="button" aria-expanded="false" aria-controls="mnav"><span class="bl" aria-hidden="true"><i></i><i></i><i></i></span><span class="bt">Меню</span></button>
   </div>
 </header>
+<div id="notice" hidden role="status" style="position:relative;z-index:30;background:#fff4d6;border-bottom:3px solid #e0a526;color:#3a2c00;padding:12px 44px 12px 16px;font-size:15px;line-height:1.45"></div>
 <div class="herebar" id="herebar"></div>
 
 <!-- ===================== HOME ===================== -->
@@ -2402,7 +2403,14 @@ function maybeWelcome(){if(!me||!view||window.__noWelcome)return;const VR={'info
   const key='elka-wel-'+role+'-'+me,today=new Date().toDateString();try{if(localStorage.getItem(key)===today)return;localStorage.setItem(key,today)}catch(_){return}
   const w=WELCOME[role],k=LANG==='kz'?1:0,ent=role==='media'?myMedia()||myMA:role==='partner'?(ptOf(me)||myApp):role==='coorg'?coMine():role==='org'?(approved[me]||myOrg):role==='donor'?myDonor:null,nm=ent&&(role==='donor'?String(ent.name||'').split(/\s+/)[0]:ent.name)||'',src=ent&&role!=='donor'?logoOf(ent):'';
   openM(`<div class="welc"><div class="welc-ic">${src?`<img src="${esc(src)}" alt="">`:w.ic}</div>${nm?`<span class="tag">${esc(nm)}</span>`:''}<h2>${w.t[k]}</h2><p>${w.b[k]}</p><p class="row" style="justify-content:center">${w.a.map((a,i)=>a[2]==='share-media'?`<button class="btn gold" data-shrole="media">${a[k]}</button>`:a[2]?`<a class="btn ${i?'ghost':'gold'}" href="${a[2]}" data-close>${a[k]}</a>`:`<button class="btn ${i?'ghost':'gold'}" data-close>${a[k]}</button>`).join('')}</p><p class="small muted" style="margin:0">${L2('С уважением, команда фонда «Қоғам тірегі»','Құрметпен, «Қоғам тірегі» қорының командасы')}</p></div>`)}
+function renderNotice(){const el=$('#notice');if(!el)return;const n=settings.notice;let tx='';
+  if(n&&n.id&&me){const RR=myRoles().map(r=>r.k),ord=['partner','org','donor','coorg','media'];let dis={};try{dis=JSON.parse(localStorage.getItem('elka-notice')||'{}')}catch(_){}
+    if(!dis[n.id]){const k=ord.find(k=>RR.includes(k)&&n.text&&n.text[k]);if(k){const t=n.text[k];tx=(LANG==='kz'&&t.kz)?t.kz:t.ru}}}
+  if(!tx){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;el.setAttribute('data-nt','');el.innerHTML=`<b>📢 ${esc(LANG==='kz'?'Қордан хабарлама':'Сообщение от фонда')}</b><br>${esc(tx).replace(/\n/g,'<br>')}<button type="button" data-ndis="${esc(n.id)}" aria-label="Закрыть" style="position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;cursor:pointer;color:#3a2c00">×</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ndis]');if(!b)return;let dis={};try{dis=JSON.parse(localStorage.getItem('elka-notice')||'{}')}catch(_){}dis[b.dataset.ndis]=1;try{localStorage.setItem('elka-notice',JSON.stringify(dis))}catch(_){}renderNotice()});
 function renderAll(force){
+  try{renderNotice()}catch(_){}
   wishes.sort((a,b)=>(+a.no||0)-(+b.no||0));
   const RR=myRoles(),cl=$('#cab-link');cl.textContent=RR.length?'Мой кабинет':'Войти';cl.setAttribute('href','#kabinet');cl.onclick=e=>{if(!admin&&!myRoles().length&&window.elkaAdminLogin){e.preventDefault();window.elkaAdminLogin()}};
   if(!view){renderHome();renderTransp();renderMedia()}
