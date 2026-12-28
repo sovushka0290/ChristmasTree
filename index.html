@@ -2409,8 +2409,15 @@ function renderNotice(){const el=$('#notice');if(!el)return;const n=settings.not
   if(!tx){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;el.setAttribute('data-nt','');el.innerHTML=`<b>📢 ${esc(LANG==='kz'?'Қордан хабарлама':'Сообщение от фонда')}</b><br>${esc(tx).replace(/\n/g,'<br>')}<button type="button" data-ndis="${esc(n.id)}" aria-label="Закрыть" style="position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;cursor:pointer;color:#3a2c00">×</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ndis]');if(!b)return;let dis={};try{dis=JSON.parse(localStorage.getItem('elka-notice')||'{}')}catch(_){}dis[b.dataset.ndis]=1;try{localStorage.setItem('elka-notice',JSON.stringify(dis))}catch(_){}renderNotice()});
+let popDone=false;function renderPopup(){if(popDone)return;const P=settings.popup;if(!P||!P.id||!P.ru||!wishes.length)return;if(/^#(admin|opeka|partneram|soorg|smi|info-partner|privacy)/.test(location.hash))return;
+  let seen={};try{seen=JSON.parse(localStorage.getItem('elka-pop')||'{}')}catch(_){}if(seen[P.id])return;popDone=true;
+  const N=wishes.length,free=wishes.filter(w=>(w.status||'free')==='free').length,got=wishes.filter(w=>w.status==='received').length,op=N-free;
+  const fill=t=>esc(String(t||'')).replace(/\{free\}/g,free).replace(/\{opened\}/g,op).replace(/\{got\}/g,got).replace(/\{total\}/g,N).replace(/\n/g,'<br>');
+  const kz=LANG==='kz'&&P.kz,ti=kz?(P.titleKz||P.title):P.title;
+  try{seen[P.id]=1;localStorage.setItem('elka-pop',JSON.stringify(seen))}catch(_){}
+  setTimeout(()=>openM(`<div data-nt style="text-align:center"><div style="font-size:44px;line-height:1">🎄</div><h2 style="margin:8px 0 10px">${esc(ti||'')}</h2><p style="font-size:16px;line-height:1.55;text-align:left">${fill(kz?P.kz:P.ru)}</p><p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px"><a class="btn" href="#elka" data-close>${esc(kz?'Хат таңдау':'Выбрать письмо')}</a><button class="btn ghost" data-close>${esc(kz?'Жабу':'Закрыть')}</button></p></div>`),900)}
 function renderAll(force){
-  try{renderNotice()}catch(_){}
+  try{renderNotice()}catch(_){}try{renderPopup()}catch(_){}
   wishes.sort((a,b)=>(+a.no||0)-(+b.no||0));
   const RR=myRoles(),cl=$('#cab-link');cl.textContent=RR.length?'Мой кабинет':'Войти';cl.setAttribute('href','#kabinet');cl.onclick=e=>{if(!admin&&!myRoles().length&&window.elkaAdminLogin){e.preventDefault();window.elkaAdminLogin()}};
   if(!view){renderHome();renderTransp();renderMedia()}
